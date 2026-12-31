@@ -1,0 +1,59 @@
+{
+  "id": "P27",
+  "projeto": "ESPECTRO",
+  "estado": "candidato; não instalado",
+  "origem": "Inventário R3 v6, 31/12/2026",
+  "sha256_origem": "7fde88214ce9300ea63295b0954fa61b129b044dab6d7b0c4a3b3cf0ded799f9",
+  "arquivos_originais": [
+    {
+      "path": "app.py",
+      "sha256": "d15ab66084ff0461a429babdf199fb9d222b01f59d8ceb5bc658952f08903d74"
+    },
+    {
+      "path": "espectro/__init__.py",
+      "sha256": "0e112d0a5fbc0f72753cbdf72b442fb52769ce039106f03aad0cc8df15259b38"
+    },
+    {
+      "path": "espectro/compare.py",
+      "sha256": "6e652774b0ba512213545cf8102a416a5256a71ecdf01e3eeb667986b8dfb8c7"
+    },
+    {
+      "path": "espectro/report.py",
+      "sha256": "e60dfc5cde273ffe32c5da9b7e107f92795295e80b4fb5e9274a574d55b07830"
+    },
+    {
+      "path": "espectro/signal_io.py",
+      "sha256": "c5875d8651aa84b580aa9b9553eb5d3b8d47c8a220c848a63cd7e93f3fbc70e2"
+    },
+    {
+      "path": "espectro/spectral_analysis.py",
+      "sha256": "86c551a3375d24b63ca70f15790b58d5954e256b123d11478c1e72cde42ad9ba"
+    },
+    {
+      "path": "espectro/ui.py",
+      "sha256": "7a65fc0649821dc880b0ed670c262535ca20e7f4690b4ce86572693b01810b71"
+    },
+    {
+      "path": "espectro/units.py",
+      "sha256": "7442aa944a48882024daef2a6bda71c79716899dfc389d134bd4691ca08060ee"
+    },
+    {
+      "path": "qa.py",
+      "sha256": "d702bda103a8b5a3b17a94e16cf3001e60050fac82b27f98e8359e7f8b030392"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "c3d911f3d07a6cdb2693dedb20d5a228d4a799aa1f1ab47ec187004731b4a44e"
+    },
+    {
+      "path": "tests/test_espectro.py",
+      "sha256": "3ab335955c054cf82ec26c8a434ccca2e94b46845d69d20ed4de20c532040486"
+    },
+    {
+      "path": "tests/test_espectro_r1.py",
+      "sha256": "1c6bdd0bf7654e8dc5c1dbb541e2df93f2a9ca7be033b1bff6d9fd48a531df28"
+    }
+  ],
+  "excluidos_total": 28,
+  "limites": []
+}
