@@ -2,7 +2,7 @@ import unittest,dataclasses,tempfile,pathlib,json,hashlib
 import numpy as np
 from scipy import signal
 from espectro.signal_io import synthetic,validate,read_numeric_csv
-from espectro.spectral_analysis import analyze
+from espectro.spectral_analysis import analyze,native_reference_available
 from espectro.compare import compare
 from espectro.report import export_csv,export_json
 class Tests(unittest.TestCase):
@@ -68,7 +68,12 @@ class Tests(unittest.TestCase):
     def test_common_band(self):
         a=analyze(synthetic(rate=8000,n=800));b=analyze(synthetic(rate=4000,n=400));r=compare(a,b);self.assertEqual(r['common_range_hz'],[0,2000]);self.assertEqual(r['bins'],201)
     def test_reference_native(self):
-        a=analyze(synthetic());self.assertAlmostEqual(a['orfeu_reference']['peak_hz'],440);self.assertEqual(a['orfeu_reference']['resolution_hz'],10)
+        a=analyze(synthetic())
+        if native_reference_available():
+            self.assertAlmostEqual(a['orfeu_reference']['peak_hz'],440);self.assertEqual(a['orfeu_reference']['resolution_hz'],10)
+        else:
+            self.assertIsNone(a['orfeu_reference']);self.assertEqual(a['orfeu_reference_status'],'not_distributed_in_public_build')
+            self.assertEqual(a['statistics_provider'],'numpy_mean_and_sample_sd')
     def test_no_reference_for_non_normalized(self):self.assertIsNone(analyze(synthetic(unit='V'))['orfeu_reference'])
     def test_seed(self):self.assertEqual(synthetic(noise=.2).sha(),synthetic(noise=.2).sha());self.assertNotEqual(synthetic(noise=.2).sha(),synthetic(noise=.2,seed=8).sha())
     def test_immutable(self):
