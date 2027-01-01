@@ -13,8 +13,14 @@ class App:
     def __init__(self,root):
         self.root=root;self.signal=self.result=self.reference=self.comparison=self.result_signal=self.reference_signal=self.previous=None;self.pending=False
         root.title('ESPECTRO • Análise espectral offline');root.geometry('1200x700');root.minsize(830,620);root.configure(bg=BG);root.overrideredirect(True)
-        bar=tk.Frame(root,bg=PANEL);bar.pack(fill='x');self.icon=tk.PhotoImage(file=str(Path(__file__).resolve().parents[1]/'assets'/'P27-ICON.png'));root.iconphoto(True,self.icon)
-        tk.Label(bar,image=self.icon,bg=PANEL).pack(side='left',padx=10);title=tk.Label(bar,text='ESPECTRO • Sinal numérico offline',bg=PANEL,fg=NEON,font=('Segoe UI',20,'bold'));title.pack(side='left',pady=8)
+        bar=tk.Frame(root,bg=PANEL);bar.pack(fill='x');self.icon=None
+        icon_path=Path(__file__).resolve().parents[1]/'assets'/'P27-ICON.png'
+        if icon_path.is_file():
+            self.icon=tk.PhotoImage(file=str(icon_path));root.iconphoto(True,self.icon)
+            tk.Label(bar,image=self.icon,bg=PANEL).pack(side='left',padx=10)
+        else:
+            tk.Label(bar,text='ES',bg=PANEL,fg=NEON,font=('Segoe UI',18,'bold')).pack(side='left',padx=10)
+        title=tk.Label(bar,text='ESPECTRO • Sinal numérico offline',bg=PANEL,fg=NEON,font=('Segoe UI',20,'bold'));title.pack(side='left',pady=8)
         def start(e):self.drag=(e.x_root-root.winfo_x(),e.y_root-root.winfo_y())
         def move(e):
             if hasattr(self,'drag'):root.geometry(f'+{e.x_root-self.drag[0]}+{e.y_root-self.drag[1]}')
@@ -58,6 +64,13 @@ class App:
         row=ttk.Frame(self.comp,padding=14);row.pack(fill='x')
         self.ref_button=ttk.Button(row,text='Fixar resultado atual como referência',command=self.set_reference);self.ref_button.pack(side='left')
         self.cmp_button=ttk.Button(row,text='Comparar candidato atual',command=self.run_compare);self.cmp_button.pack(side='left',padx=10)
+        band=ttk.Frame(self.comp,padding=(14,0,14,10));band.pack(fill='x')
+        self.band_lo=tk.StringVar();self.band_hi=tk.StringVar()
+        ttk.Label(band,text='Faixa opcional Hz:').pack(side='left')
+        ttk.Entry(band,textvariable=self.band_lo,width=10).pack(side='left',padx=6)
+        ttk.Label(band,text='até').pack(side='left')
+        ttk.Entry(band,textvariable=self.band_hi,width=10).pack(side='left',padx=6)
+        ttk.Label(band,text='vazios = todos os bins comparáveis').pack(side='left',padx=8)
         self.cmp_text=ttk.Label(self.comp,text='Fixe referência e analise outro sinal.',wraplength=900);self.cmp_text.pack(anchor='w',padx=18)
         self.difference=tk.Canvas(self.comp,bg=PANEL,highlightthickness=0);self.difference.pack(fill='both',expand=True,padx=18,pady=12)
     def setup_proof(self):
@@ -101,6 +114,8 @@ class App:
         for field,key in (("rate","rate"),("n","n"),("freq","freq"),("amp","amplitude"),("noise","noise"),("seed","seed"),("dc","dc")):
             if key in g:self.fields[field].set(str(g[key]))
         self.unit.set(self.signal.unit);r=self.result;self.method.set(r["method"]);self.window.set(r["window"]);self.detrend.set(r["remove_mean"]);self.fields["length"].set(str(r["segment_length"]));self.fields["overlap"].set(str(r["noverlap"]));self.fields["nfft"].set(str(r["nfft"]))
+        restored_band=(self.comparison or {}).get('requested_band_hz')
+        self.band_lo.set(str(restored_band[0]) if restored_band else '');self.band_hi.set(str(restored_band[1]) if restored_band else '')
         if self.comparison:
             c=self.comparison;self.draw(self.difference,c["frequency_hz"],c["psd_difference"],"Diferenca PSD (bins de metrica)");self.cmp_text.configure(text=f"Faixa metrica {c['metric_range_hz']} Hz | diferenca pico {c['peak_difference_hz']} Hz | MAE PSD {c['psd_mae']:.5g}")
         else:self.invalidate_comparison()
@@ -112,7 +127,7 @@ class App:
             if self.result is not None and not self.pending and r!=self.result:self.previous={k:getattr(self,k) for k in ("signal","result","result_signal","reference","reference_signal","comparison")}
             self.result=r;self.result_signal=self.signal;self.pending=False;self.invalidate_comparison();self.redraw();self.render_proof()
             self.show_result_info()
-            self.status.set('Análise aceita. Amostragem não prova ausência de aliasing.')
+            self.status.set('Análise aceita. Amostragem não prova ausência de aliasing.'+(' ORFEU não distribuído nesta edição.' if r.get('orfeu_reference_status') else ''))
         except (ValueError,OverflowError) as e:self.status.set(str(e)+' | análise anterior preservada.')
     def show_result_info(self):
         r=self.result;self.info.configure(text=f"Pico: {r['peak_hz']} Hz ({r['peak_status']}) | grade {r['df_grid_hz']:.4g} Hz | resolucao segmento {r['native_resolution_hz']:.4g} Hz | ENBW {r['enbw_hz']:.4g} Hz\nPSD {r['psd_unit']} | Parseval erro {r['parseval_abs_error']:.3g} | {r['aliasing_status']} | incerteza nao estimada")
@@ -137,7 +152,10 @@ class App:
         if not self.reference or not self.result or self.pending:self.status.set('Fixe referencia e analise candidato atual');return
         try:
             if not verify_analysis(self.reference_signal,self.reference) or not verify_analysis(self.result_signal,self.result):raise ValueError("Recibo nao corresponde ao sinal original")
-            self.comparison=compare(self.reference,self.result);c=self.comparison;self.draw(self.difference,c['frequency_hz'],c['psd_difference'],'Diferença PSD na grade comum')
+            lo,hi=self.band_lo.get().strip(),self.band_hi.get().strip()
+            if bool(lo)!=bool(hi):raise ValueError('Preencha os dois limites da faixa ou deixe ambos vazios')
+            band=[float(lo),float(hi)] if lo else None
+            self.comparison=compare(self.reference,self.result,band);c=self.comparison;self.draw(self.difference,c['frequency_hz'],c['psd_difference'],'Diferença PSD na grade comum')
             self.cmp_text.configure(text=f"Faixa metrica {c['metric_range_hz']} Hz | diferença pico {c['peak_difference_hz']} Hz | MAE PSD {c['psd_mae']:.5g}")
             self.tabs.select(self.comp);self.render_proof();self.status.set('Comparação aceita sem reamostragem implícita.')
         except ValueError as e:self.status.set(str(e)+' | comparação anterior preservada.')

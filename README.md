@@ -29,3 +29,19 @@ Manifesto público potencial: fonte local verificada arquivo por arquivo; ZIP do
 ## Publicação e dependências
 
 Esta seleção preserva apenas fontes textuais próprias revisadas, testes e fixtures sintéticas identificadas. Exclui executáveis, imagens, dados privados, capturas, provas locais, backups e fornecedores com aprovação pública pendente. Não equivale ao pacote executável completo; executar apenas em ambiente de desenvolvimento auditado. Nenhuma nova suíte foi executada nesta triagem.
+
+
+## R2 — distribuição pública independente e comparação por faixa
+
+- O núcleo roda com Python, NumPy e SciPy sem o pacote privado de fornecedores;
+  estatísticas locais usam média e desvio amostral NumPy. O recibo distingue a
+  indisponibilidade do ORFEU nesta distribuição; não simula uma referência nativa.
+  Se componentes nativos forem fornecidos/licenciados, o caminho anterior permanece.
+- O ícone ausente não impede abrir a interface: identificação textual, sem imagem inventada.
+- Na comparação escolha os dois limites opcionais em Hz. A faixa usa os centros
+  dos bins efetivamente comparáveis, sem interpolação; exige ao menos dois bins.
+  Soma discreta PSD × espaçamento não é integração contínua nem equivalência física.
+  Os recibos identificam a faixa pedida e verificação recalcula exatamente a seleção.
+- Recibos com pico reenvelopado, índice errado ou metadados inconsistentes agora são recusados.
+- Execute `python -m unittest discover -s tests -v` e `python app.py`.
+  Somente fixtures numéricas próprias, sem áudio, captura de sensores, monitoramento ou rede.
